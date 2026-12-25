@@ -24,8 +24,6 @@ jobs:
         include:
           - arch: x64
             runner: windows-2025-vs2026
-          - arch: arm64
-            runner: windows-11-vs2026-arm
     defaults:
       run:
         working-directory: apps/windows
@@ -41,23 +39,18 @@ jobs:
         with:
           dotnet-version: "8.0.x"
           architecture: ${{ matrix.arch }}
-      - name: Restore the legally obtained MathType 7.9.1 installer
+      - name: Download the MathType 7.9.1 installer
         shell: pwsh
-        env:
-          MATHTYPE_INSTALLER_URL: ${{ secrets.VISUALTEX_MATHTYPE_INSTALLER_URL }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:MATHTYPE_INSTALLER_URL)) {
-            throw 'Configure the repository secret VISUALTEX_MATHTYPE_INSTALLER_URL with a protected download URL for a legally obtained MathType 7.9.1 installer.'
-          }
-          $installer = Join-Path $env:RUNNER_TEMP 'MathType-7.9.1.exe'
-          Invoke-WebRequest -Uri $env:MATHTYPE_INSTALLER_URL -OutFile $installer -UseBasicParsing
+          $installer = Join-Path $env:RUNNER_TEMP 'MathType-win-zh-7.9.1.454.exe'
+          Invoke-WebRequest -Uri 'https://downloads.wiris.com/mathtype/windows/MathType-win-zh-7.9.1.454.exe' -OutFile $installer -UseBasicParsing
           "VISUALTEX_MATHTYPE_INSTALLER=$installer" >> $env:GITHUB_ENV
       - run: npm ci
       - name: Build the complete Windows installer
         run: npm run tauri:build
       - uses: actions/upload-artifact@v4
         with:
-          name: visualtex-windows-${{ matrix.arch }}-${{ github.run_number }}
+          name: visualtex-windows-${{ matrix.arch }}
           path: apps/windows/src-tauri/target/release/bundle/nsis/VisualTeX_*_${{ matrix.arch }}-setup.exe
           if-no-files-found: error
           compression-level: 0
@@ -97,7 +90,7 @@ jobs:
         run: npm run tauri:build -- --bundles app
       - uses: actions/upload-artifact@v4
         with:
-          name: visualtex-macos-${{ matrix.arch }}-${{ github.run_number }}
+          name: visualtex-macos-${{ matrix.arch }}
           path: apps/macos/src-tauri/target/release/bundle/macos/*.app
           if-no-files-found: error
           compression-level: 0
