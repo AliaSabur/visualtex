@@ -107,7 +107,7 @@ $msbuild = Get-Command msbuild.exe -ErrorAction SilentlyContinue | Select-Object
 if (-not $msbuild) {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
     if (Test-Path $vswhere) {
-        $installationPath = & $vswhere -latest -version "[17.0,18.0)" -products * -requires Microsoft.Component.MSBuild -property installationPath
+        $installationPath = & $vswhere -latest -version "[17.0,19.0)" -products * -requires Microsoft.Component.MSBuild -property installationPath
         if ($installationPath) {
             $candidate = Join-Path $installationPath "MSBuild\Current\Bin\amd64\MSBuild.exe"
             if (Test-Path $candidate) { $msbuild = $candidate }

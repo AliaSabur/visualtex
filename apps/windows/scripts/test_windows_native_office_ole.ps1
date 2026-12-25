@@ -54,9 +54,9 @@ function Resolve-MSBuild {
     if (-not (Test-Path $vswhere)) {
         throw "Visual Studio Installer vswhere.exe was not found."
     }
-    $installationPath = & $vswhere -latest -version "[17.0,18.0)" -products * -requires Microsoft.Component.MSBuild -property installationPath
+    $installationPath = & $vswhere -latest -version "[17.0,19.0)" -products * -requires Microsoft.Component.MSBuild -property installationPath
     if (-not $installationPath) {
-        throw "Visual Studio 2022 with MSBuild was not found."
+        throw "Visual Studio 2022 or newer with MSBuild was not found."
     }
     foreach ($relative in @(
         "MSBuild\Current\Bin\amd64\MSBuild.exe",
