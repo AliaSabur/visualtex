@@ -77,15 +77,14 @@ function Copy-FileWithRetry {
 }
 
 $dotnet = $null
+$pathDotnet = Get-Command dotnet.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
+if ($pathDotnet) { $dotnet = $pathDotnet }
 foreach ($candidate in @(
     (Join-Path $env:LOCALAPPDATA "Microsoft\dotnet\dotnet.exe"),
     (Join-Path $env:USERPROFILE ".dotnet\dotnet.exe"),
     (Join-Path $env:ProgramFiles "dotnet\dotnet.exe")
 )) {
-    if (Test-Path $candidate) { $dotnet = $candidate; break }
-}
-if (-not $dotnet) {
-    $dotnet = Get-Command dotnet.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
+    if (-not $dotnet -and (Test-Path $candidate)) { $dotnet = $candidate; break }
 }
 if (-not $dotnet) { throw ".NET 8 SDK is required to build and test Windows Office integration." }
 $dotnetVersion = & $dotnet --version
@@ -119,7 +118,7 @@ if (-not $msbuild) {
     throw "MSBuild from Visual Studio Build Tools is required for Word/PowerPoint native add-ins and WiX MSI."
 }
 $sdkRoot = Join-Path (Split-Path -Parent $dotnet) "sdk"
-$sdk = Get-ChildItem $sdkRoot -Directory | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+$sdk = Get-ChildItem $sdkRoot -Directory | Where-Object Name -like "8.*" | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 if (-not $sdk) { throw ".NET SDK directory was not found below $sdkRoot." }
 $env:DOTNET_ROOT = Split-Path -Parent $dotnet
 $env:DOTNET_HOST_PATH = $dotnet

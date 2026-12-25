@@ -7,13 +7,15 @@ $RuntimeRoot=[IO.Path]::GetFullPath($RuntimeRoot)
 foreach($required in @('MathType.exe','MathPage\64\MathPage.wll','System\MathTypeLib.exe','visualtex-runtime-manifest.json')) {
     if (!(Test-Path -LiteralPath (Join-Path $RuntimeRoot $required) -PathType Leaf)) { throw "Missing private runtime input: $required" }
 }
-$dotnet=Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet\dotnet.exe'
-if (!(Test-Path -LiteralPath $dotnet)) { $dotnet=(Get-Command dotnet.exe -ErrorAction Stop).Source }
+$dotnet=(Get-Command dotnet.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source)
+if (!$dotnet) { $dotnet=Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet\dotnet.exe' }
+if (!(Test-Path -LiteralPath $dotnet)) { throw '.NET 8 SDK executable was not found.' }
 if ((& $dotnet --version) -notlike '8.*') { throw 'The native-render package requires the .NET 8 SDK.' }
 $env:DOTNET_ROOT=Split-Path -Parent $dotnet
 $env:DOTNET_HOST_PATH=$dotnet
 $env:DOTNET_MSBUILD_SDK_RESOLVER_CLI_DIR=$env:DOTNET_ROOT
 $sdk=Get-ChildItem (Join-Path $env:DOTNET_ROOT 'sdk') -Directory | Where-Object Name -like '8.*' | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+if (!$sdk) { throw '.NET 8 SDK directory was not found.' }
 $env:MSBuildSDKsPath=Join-Path $sdk.FullName 'Sdks'
 $env:MSBuildEnableWorkloadResolver='false'
 $targetRoot=Join-Path $windowsRoot 'src-tauri\target'
