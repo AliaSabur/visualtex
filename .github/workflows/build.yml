@@ -39,6 +39,22 @@ jobs:
         with:
           dotnet-version: "8.0.x"
           architecture: ${{ matrix.arch }}
+      - name: Ensure the Visual Studio ATL component is installed
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $installationPath = & $vswhere -latest -version '[17.0,19.0)' -products '*' -requires Microsoft.Component.MSBuild -property installationPath
+          if ([string]::IsNullOrWhiteSpace($installationPath)) {
+            throw 'Visual Studio with MSBuild was not found.'
+          }
+          $atlHeader = Join-Path $installationPath 'VC\Tools\MSVC'
+          if (-not (Get-ChildItem -Path $atlHeader -Filter atlbase.h -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+            $setup = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\setup.exe'
+            & $setup modify --installPath $installationPath --add Microsoft.VisualStudio.Component.VC.ATL --quiet --norestart --wait
+            if ($LASTEXITCODE -ne 0) {
+              throw "Installing the Visual Studio ATL component failed with exit code $LASTEXITCODE."
+            }
+          }
       - name: Download the MathType 7.9.1 installer
         shell: pwsh
         run: |
