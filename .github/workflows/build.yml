@@ -39,7 +39,7 @@ jobs:
         with:
           dotnet-version: "8.0.x"
           architecture: ${{ matrix.arch }}
-      - name: Ensure the Visual Studio ATL component is installed
+      - name: Install and verify the Visual Studio ATL component
         shell: pwsh
         run: |
           $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -48,13 +48,23 @@ jobs:
             throw 'Visual Studio with MSBuild was not found.'
           }
           $atlHeader = Join-Path $installationPath 'VC\Tools\MSVC'
-          if (-not (Get-ChildItem -Path $atlHeader -Filter atlbase.h -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+          $headers = @(Get-ChildItem -Path $atlHeader -Filter atlbase.h -File -Recurse -ErrorAction SilentlyContinue)
+          if ($headers.Count -eq 0) {
             $setup = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\setup.exe'
-            & $setup modify --installPath $installationPath --add Microsoft.VisualStudio.Component.VC.ATL --quiet --norestart --wait
-            if ($LASTEXITCODE -ne 0) {
-              throw "Installing the Visual Studio ATL component failed with exit code $LASTEXITCODE."
+            if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) {
+              throw "Visual Studio Installer was not found at $setup."
             }
+            & $setup modify --installPath $installationPath --add Microsoft.VisualStudio.Component.VC.ATL --quiet --norestart --wait
+            $installerExitCode = $LASTEXITCODE
+            if ($installerExitCode -ne 0 -and $installerExitCode -ne 3010) {
+              throw "Installing the Visual Studio ATL component failed with exit code $installerExitCode."
+            }
+            $headers = @(Get-ChildItem -Path $atlHeader -Filter atlbase.h -File -Recurse -ErrorAction SilentlyContinue)
           }
+          if ($headers.Count -eq 0) {
+            throw "The Visual Studio ATL installer completed, but atlbase.h is still missing under $atlHeader."
+          }
+          Write-Host "Verified ATL header: $($headers[0].FullName)"
       - name: Download the MathType 7.9.1 installer
         shell: pwsh
         run: |
