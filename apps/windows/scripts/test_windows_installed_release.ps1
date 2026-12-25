@@ -2,6 +2,7 @@
 param(
     [string]$InstallerPath,
     [string]$ExpectedAppVersion = "1.3.3",
+    [ValidateSet("x64", "arm64")][string]$ExpectedArchitecture = "x64",
     [switch]$VerifyOfficeRuntime,
     [switch]$VerifyOfficeReadonly,
     [switch]$ForceCloseOffice,
@@ -22,7 +23,7 @@ if (-not (Test-Path -LiteralPath $powerShellExe -PathType Leaf)) {
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 if ([string]::IsNullOrWhiteSpace($InstallerPath)) {
-    $InstallerPath = Join-Path $root "src-tauri\target\release\bundle\nsis\VisualTeX_${ExpectedAppVersion}_x64-setup.exe"
+    $InstallerPath = Join-Path $root "src-tauri\target\release\bundle\nsis\VisualTeX_${ExpectedAppVersion}_${ExpectedArchitecture}-setup.exe"
 }
 if (-not (Test-Path -LiteralPath $InstallerPath -PathType Leaf)) {
     throw "Final NSIS installer is missing: $InstallerPath"

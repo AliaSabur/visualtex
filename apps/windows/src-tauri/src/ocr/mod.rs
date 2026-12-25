@@ -36,7 +36,14 @@ fn platform_settings_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn platform_gpu() -> Option<visualtex_ocr::Gpu> {
-    Some(visualtex_ocr::Gpu::DirectMl(0))
+    #[cfg(windows)]
+    {
+        Some(visualtex_ocr::Gpu::DirectMl(0))
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
 }
 
 /// DirectML's adapter 0 as DXGI enumerates it: its name and dedicated memory.
@@ -61,15 +68,29 @@ fn platform_gpu_adapter() -> GpuAdapter {
     GpuAdapter::default()
 }
 
-/// onnxruntime.dll beside visualtex.exe (DirectML.dll and onnxruntime_providers_shared.dll are there too); a
-/// development build also looks in src-tauri/resources/onnxruntime (scripts/prepare_onnxruntime.mjs).
-fn platform_onnxruntime_candidates(_app: &AppHandle) -> Vec<PathBuf> {
+/// The platform ONNX Runtime shipped beside VisualTeX on Windows or in Tauri's resource directory on Linux.
+fn platform_onnxruntime_candidates(app: &AppHandle) -> Vec<PathBuf> {
     let mut candidates = Vec::new();
+    #[cfg(windows)]
     if let Some(directory) = env::current_exe().ok().and_then(|exe| exe.parent().map(PathBuf::from)) {
         candidates.push(directory.join("onnxruntime.dll"));
     }
+    #[cfg(target_os = "linux")]
+    if let Ok(directory) = app.path().resource_dir() {
+        candidates.push(directory.join("onnxruntime").join("libonnxruntime.so"));
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(directory) = env::current_exe().ok().and_then(|exe| exe.parent().map(PathBuf::from)) {
+        candidates.push(directory.join("../lib/visualtex/onnxruntime/libonnxruntime.so"));
+    }
     #[cfg(debug_assertions)]
+    #[cfg(windows)]
     candidates.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources").join("onnxruntime").join("onnxruntime.dll"));
+    #[cfg(debug_assertions)]
+    #[cfg(target_os = "linux")]
+    candidates.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("resources").join("onnxruntime").join("libonnxruntime.so"));
+    #[cfg(not(any(target_os = "linux", target_os = "windows")))]
+    let _ = app;
     candidates
 }
 

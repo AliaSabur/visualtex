@@ -75,7 +75,7 @@ RESOURCES="$APP_PATH/Contents/Resources"
 APP_ICON="$RESOURCES/icon.icns"
 STIX_LICENSE="$RESOURCES/licenses/STIXTwoMath-OFL-1.1.txt"
 OFFICE_ROOT="$RESOURCES/office/macos-offline"
-ONNX_RUNTIME="$APP_PATH/Contents/Frameworks/libonnxruntime.1.24.4.dylib"
+ONNX_RUNTIME="$APP_PATH/Contents/Frameworks/libonnxruntime.dylib"
 
 require_directory "$APP_PATH" "VisualTeX.app"
 require_file "$INFO_PLIST" "Info.plist"
@@ -162,22 +162,30 @@ fi
 rm -f /tmp/visualtex-office-bundle-scan.txt
 
 # ONNX Runtime for the local OCR engine (scripts/prepare_onnxruntime.mjs; bundle.macOS.frameworks). Signing
-# rewrites the library, so its pinned SHA-256 holds only for the source file; the bundled copy must be an arm64
-# library with ONNX Runtime 1.24.4's install name and a valid signature.
+# rewrites the library, so its pinned SHA-256 holds only for the source file; the bundled copy must match the
+# runner architecture and the official ONNX Runtime install name, and have a valid signature.
 require_file "$ONNX_RUNTIME" "ONNX Runtime"
-if ! lipo -archs "$ONNX_RUNTIME" | grep -qw arm64; then
-  echo "The bundled ONNX Runtime is not an arm64 library: $ONNX_RUNTIME" >&2
+MAC_ARCH="$(uname -m)"
+if ! lipo -archs "$ONNX_RUNTIME" | grep -qw "$MAC_ARCH"; then
+  echo "The bundled ONNX Runtime does not match the $MAC_ARCH runner: $ONNX_RUNTIME" >&2
   exit 1
 fi
-if ! otool -D "$ONNX_RUNTIME" | grep -Fq '@rpath/libonnxruntime.1.24.4.dylib'; then
-  echo "The bundled library is not ONNX Runtime 1.24.4: $ONNX_RUNTIME" >&2
+if [[ "$MAC_ARCH" == "arm64" ]]; then
+  ORT_INSTALL_NAME='@rpath/libonnxruntime.1.24.4.dylib'
+  ORT_SOURCE_SHA256='0db33e160224e480c17932799d1dfaea59853b8e722b57bf61932c87e03586f0'
+else
+  ORT_INSTALL_NAME='@rpath/libonnxruntime.1.23.2.dylib'
+  ORT_SOURCE_SHA256='8c9c78de65ea3786f987c0d980e9c1b13a3a5fbc6b3e2965ba05b450e6e4c054'
+fi
+if ! otool -D "$ONNX_RUNTIME" | grep -Fq "$ORT_INSTALL_NAME"; then
+  echo "The bundled library has an unexpected ONNX Runtime install name: $ONNX_RUNTIME" >&2
   exit 1
 fi
 codesign --verify --strict --verbose=2 "$ONNX_RUNTIME"
-SOURCE_ONNX_RUNTIME="$PROJECT_ROOT/src-tauri/resources/onnxruntime/libonnxruntime.1.24.4.dylib"
+SOURCE_ONNX_RUNTIME="$PROJECT_ROOT/src-tauri/resources/onnxruntime/libonnxruntime.dylib"
 if [[ -f "$SOURCE_ONNX_RUNTIME" ]]; then
   SOURCE_ONNX_SHA256="$(shasum -a 256 "$SOURCE_ONNX_RUNTIME" | awk '{print $1}')"
-  if [[ "$SOURCE_ONNX_SHA256" != "0db33e160224e480c17932799d1dfaea59853b8e722b57bf61932c87e03586f0" ]]; then
+  if [[ "$SOURCE_ONNX_SHA256" != "$ORT_SOURCE_SHA256" ]]; then
     echo "The ONNX Runtime the build bundled is not the pinned Microsoft build: $SOURCE_ONNX_RUNTIME" >&2
     exit 1
   fi

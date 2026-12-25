@@ -39,7 +39,7 @@ uuid = { version = "1", features = ["v4", "serde"] }
 tauri-plugin-dialog = "2.7.1"
 tauri-plugin-single-instance = "2.4.2"
 reqwest = { version = "0.13.4", default-features = false, features = ["rustls", "multipart"] }
-# local OCR: MathCraft on Microsoft's ONNX Runtime (Contents/Frameworks/libonnxruntime.1.24.4.dylib, loaded at
+# local OCR: MathCraft on Microsoft's ONNX Runtime (Contents/Frameworks/libonnxruntime.dylib, loaded at
 # start-up), Core ML
 visualtex-ocr = { path = "../../shared/visualtex-ocr", features = ["service", "download", "load-dynamic"] }
 

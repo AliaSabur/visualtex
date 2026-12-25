@@ -1,0 +1,152 @@
+name: Desktop release builds
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visualtex-desktop-release-build
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    name: Linux ${{ matrix.arch }} release
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential curl file wget \
+            libayatana-appindicator3-dev librsvg2-dev patchelf \
+            libssl-dev libwebkit2gtk-4.1-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/windows/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux ONNX Runtime
+        working-directory: apps/windows
+        run: node scripts/prepare_linux_onnxruntime.mjs
+      - name: Build the native MCP sidecar
+        working-directory: apps/windows
+        run: node scripts/build_linux_mcp_launcher.mjs
+      - name: Build desktop app and bundles
+        working-directory: apps/windows
+        run: |
+          npm ci
+          npm run tauri:build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visualtex-linux-${{ matrix.arch }}-${{ github.run_number }}
+          path: |
+            apps/windows/src-tauri/target/release/bundle/appimage/*.AppImage
+            apps/windows/src-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  windows:
+    name: Windows ${{ matrix.arch }} release
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-2025-vs2026
+          - arch: arm64
+            runner: windows-11-vs2026-arm
+    defaults:
+      run:
+        working-directory: apps/windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/windows/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+          architecture: ${{ matrix.arch }}
+      - name: Restore the legally obtained MathType 7.9.1 installer
+        shell: pwsh
+        env:
+          MATHTYPE_INSTALLER_URL: ${{ secrets.VISUALTEX_MATHTYPE_INSTALLER_URL }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:MATHTYPE_INSTALLER_URL)) {
+            throw 'Configure the repository secret VISUALTEX_MATHTYPE_INSTALLER_URL with a protected download URL for a legally obtained MathType 7.9.1 installer.'
+          }
+          $installer = Join-Path $env:RUNNER_TEMP 'MathType-7.9.1.exe'
+          Invoke-WebRequest -Uri $env:MATHTYPE_INSTALLER_URL -OutFile $installer -UseBasicParsing
+          "VISUALTEX_MATHTYPE_INSTALLER=$installer" >> $env:GITHUB_ENV
+      - run: npm ci
+      - name: Build the complete Windows installer
+        run: npm run tauri:build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visualtex-windows-${{ matrix.arch }}-${{ github.run_number }}
+          path: apps/windows/src-tauri/target/release/bundle/nsis/VisualTeX_*_${{ matrix.arch }}-setup.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  macos:
+    name: macOS ${{ matrix.arch }} release
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: intel
+            runner: macos-26-intel
+          - arch: arm64
+            runner: macos-26
+    defaults:
+      run:
+        working-directory: apps/macos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/macos/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m pip install -r scripts/requirements-office-build.txt
+      - run: npm ci
+      - name: Build the complete macOS app bundle
+        env:
+          VISUALTEX_MACOS_ADHOC_SIGNING: "1"
+        run: npm run tauri:build -- --bundles app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visualtex-macos-${{ matrix.arch }}-${{ github.run_number }}
+          path: apps/macos/src-tauri/target/release/bundle/macos/*.app
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1

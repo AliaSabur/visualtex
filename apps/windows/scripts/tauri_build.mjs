@@ -493,7 +493,7 @@ const generatedInstaller = resolve(
   "release",
   "bundle",
   "nsis",
-  `VisualTeX_${version}_x64-setup.exe`,
+  `VisualTeX_${version}_${process.arch === "arm64" ? "arm64" : "x64"}-setup.exe`,
 );
 if (!existsSync(generatedInstaller)) {
   throw new Error(`Expected NSIS installer is missing: ${generatedInstaller}`);
@@ -506,6 +506,8 @@ run(powershell, [
   "Bypass",
   "-File",
   "scripts/verify_windows_release_artifacts.ps1",
+  "-ExpectedArchitecture",
+  process.arch === "arm64" ? "arm64" : "x64",
 ], powershellEnvironment);
 if (process.env.VISUALTEX_SKIP_INSTALL_SMOKE !== "1") {
   run(powershell, [
@@ -514,5 +516,7 @@ if (process.env.VISUALTEX_SKIP_INSTALL_SMOKE !== "1") {
     "Bypass",
     "-File",
     "scripts/test_windows_installed_release.ps1",
+    "-ExpectedArchitecture",
+    process.arch === "arm64" ? "arm64" : "x64",
   ], powershellEnvironment);
 }

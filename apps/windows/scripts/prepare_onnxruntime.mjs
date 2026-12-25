@@ -18,7 +18,20 @@ const PACKAGES = [
     version: "1.24.4",
     size: 12_458_649,
     sha256: "57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681",
-    files: [
+    files: process.arch === "arm64" ? [
+      {
+        entry: "runtimes/win-arm64/native/onnxruntime.dll",
+        name: "onnxruntime.dll",
+        size: 17_546_784,
+        sha256: "939fa0be435d253eadd9e394ee94ad6b6ac1878c83b64118bb4bda669eb0e28c",
+      },
+      {
+        entry: "runtimes/win-arm64/native/onnxruntime_providers_shared.dll",
+        name: "onnxruntime_providers_shared.dll",
+        size: 21_528,
+        sha256: "3923290b6fc5dcd754b4d533463a9b8b46da0889d3991ef4f9b9afa17929e3e2",
+      },
+    ] : [
       {
         entry: "runtimes/win-x64/native/onnxruntime.dll",
         name: "onnxruntime.dll",
@@ -38,7 +51,14 @@ const PACKAGES = [
     version: "1.15.4",
     size: 202_292_617,
     sha256: "4e7cb7ddce8cf837a7a75dc029209b520ca0101470fcdf275c1f49736a3615b9",
-    files: [
+    files: process.arch === "arm64" ? [
+      {
+        entry: "bin/arm64-win/DirectML.dll",
+        name: "DirectML.dll",
+        size: 18_444_832,
+        sha256: "77b0db83ff903f2323f5caf538499d75af6038bbea23b7959f7d232d9a4ab9d4",
+      },
+    ] : [
       {
         entry: "bin/x64-win/DirectML.dll",
         name: "DirectML.dll",

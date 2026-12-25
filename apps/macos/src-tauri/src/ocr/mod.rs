@@ -20,7 +20,7 @@ pub(crate) use common::*;
 pub(crate) use local::*;
 
 /// The bundled ONNX Runtime (Contents/Frameworks, scripts/prepare_onnxruntime.mjs and tauri.macos.conf.json).
-const ONNXRUNTIME_LIBRARY: &str = "libonnxruntime.1.24.4.dylib";
+const ONNXRUNTIME_LIBRARY: &str = "libonnxruntime.dylib";
 
 /// `<app data>/ocr-models` (~/Library/Application Support/com.visualtex.studio/ocr-models).
 fn platform_models_parent(app: &AppHandle) -> Result<PathBuf, String> {

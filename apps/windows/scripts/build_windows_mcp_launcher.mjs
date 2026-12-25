@@ -22,6 +22,7 @@ const targetDir = process.env.CARGO_TARGET_DIR ? resolve(process.env.CARGO_TARGE
 const built = resolve(targetDir, "release", "visualtex-mcp.exe");
 const binaries = resolve("src-tauri", "binaries");
 mkdirSync(binaries, { recursive: true });
-const staged = resolve(binaries, "visualtex-mcp-x86_64-pc-windows-msvc.exe");
+const targetTriple = process.arch === "arm64" ? "aarch64-pc-windows-msvc" : "x86_64-pc-windows-msvc";
+const staged = resolve(binaries, `visualtex-mcp-${targetTriple}.exe`);
 copyFileSync(built, staged);
 console.log(`visualtex-mcp sidecar: ${staged} (${statSync(staged).size} bytes)`);

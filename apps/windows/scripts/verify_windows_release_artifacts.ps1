@@ -2,7 +2,8 @@
 param(
     [string]$ExpectedAppVersion = "1.3.3",
     [string]$ExpectedOfficeMsiVersion = "1.0.43.0",
-    [string]$TargetRoot = ""
+    [string]$TargetRoot = "",
+    [ValidateSet("x64", "arm64")][string]$ExpectedArchitecture = "x64"
 )
 
 $ErrorActionPreference = "Stop"
@@ -13,7 +14,7 @@ $resolvedTargetRoot = if ([string]::IsNullOrWhiteSpace($TargetRoot)) {
 } else {
     [IO.Path]::GetFullPath((Join-Path $root $TargetRoot))
 }
-$installerPath = Join-Path $resolvedTargetRoot "release\bundle\nsis\VisualTeX_${ExpectedAppVersion}_x64-setup.exe"
+$installerPath = Join-Path $resolvedTargetRoot "release\bundle\nsis\VisualTeX_${ExpectedAppVersion}_${ExpectedArchitecture}-setup.exe"
 $resourceX64 = Join-Path $root "src-tauri\resources\windows-office\VisualTeX-WindowsOffice-VSTO-x64.msi"
 $resourceX86 = Join-Path $root "src-tauri\resources\windows-office\VisualTeX-WindowsOffice-VSTO-x86.msi"
 $manifestX64 = Join-Path $root "src-tauri\resources\windows-office\VisualTeX-WindowsOffice-VSTO-x64.sha256.json"
@@ -29,11 +30,15 @@ $oleServerBuildX86 = Join-Path $root "src-windows\artifacts\formula-ole-server\W
 $onnxRuntimeRoot = Join-Path $root "src-tauri\resources\onnxruntime"
 # ONNX Runtime for the local OCR engine (scripts/prepare_onnxruntime.mjs pins the same files):
 # Microsoft.ML.OnnxRuntime.DirectML 1.24.4 and Microsoft.AI.DirectML 1.15.4.
-$onnxRuntimeFiles = @(
+$onnxRuntimeFiles = if ($ExpectedArchitecture -eq "arm64") { @(
+    @{ name = "onnxruntime.dll"; size = 17546784; sha256 = "939fa0be435d253eadd9e394ee94ad6b6ac1878c83b64118bb4bda669eb0e28c" },
+    @{ name = "onnxruntime_providers_shared.dll"; size = 21528; sha256 = "3923290b6fc5dcd754b4d533463a9b8b46da0889d3991ef4f9b9afa17929e3e2" },
+    @{ name = "DirectML.dll"; size = 18444832; sha256 = "77b0db83ff903f2323f5caf538499d75af6038bbea23b7959f7d232d9a4ab9d4" }
+)} else { @(
     @{ name = "onnxruntime.dll"; size = 17328152; sha256 = "e7eedec6a6f26dc39dc948276a75ef6d2bee3fff944d874ceed0bbd3b97bff40" },
     @{ name = "onnxruntime_providers_shared.dll"; size = 22040; sha256 = "265c8daf29637cb259cac8be9f08f2cd45f3883f0f0e4949cbfddd5b4cbec3b6" },
     @{ name = "DirectML.dll"; size = 18527776; sha256 = "9c9e6d822561c6c41b90e6994b3e8857cf1d66dbfb1e0c4c799c7c89b4e92da1" }
-)
+)}
 $officeUiRoot = Join-Path $root "dist-office-windows-native"
 $officeDialogIndex = Join-Path $officeUiRoot "dialog\index.html"
 $paths = @(
