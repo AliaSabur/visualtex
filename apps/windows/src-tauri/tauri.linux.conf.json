@@ -1,9 +1,0 @@
-{
-  "bundle": {
-    "targets": ["appimage", "deb"],
-    "externalBin": ["binaries/visualtex-mcp"],
-    "resources": {
-      "resources/onnxruntime/libonnxruntime.so": "onnxruntime/libonnxruntime.so"
-    }
-  }
-}
