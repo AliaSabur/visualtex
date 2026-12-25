@@ -47,9 +47,9 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($installationPath)) {
             throw 'Visual Studio with MSBuild was not found.'
           }
-          $atlHeader = Join-Path $installationPath 'VC\Tools\MSVC'
-          $headers = @(Get-ChildItem -Path $atlHeader -Filter atlbase.h -File -Recurse -ErrorAction SilentlyContinue)
-          if ($headers.Count -eq 0) {
+          $msvcRoot = Join-Path $installationPath 'VC\Tools\MSVC'
+          $atlHeaders = @(Get-ChildItem -Path $msvcRoot -Filter atlbase.h -File -Recurse -ErrorAction SilentlyContinue)
+          if ($atlHeaders.Count -eq 0) {
             $setup = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\setup.exe'
             if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) {
               throw "Visual Studio Installer was not found at $setup."
@@ -59,12 +59,12 @@ jobs:
             if ($installerExitCode -ne 0 -and $installerExitCode -ne 3010) {
               throw "Installing the Visual Studio ATL component failed with exit code $installerExitCode."
             }
-            $headers = @(Get-ChildItem -Path $atlHeader -Filter atlbase.h -File -Recurse -ErrorAction SilentlyContinue)
+            $atlHeaders = @(Get-ChildItem -Path $msvcRoot -Filter atlbase.h -File -Recurse -ErrorAction SilentlyContinue)
           }
-          if ($headers.Count -eq 0) {
-            throw "The Visual Studio ATL installer completed, but atlbase.h is still missing under $atlHeader."
+          if ($atlHeaders.Count -eq 0) {
+            throw "The Visual Studio ATL installer completed, but no MSVC toolset contains atlmfc\include\atlbase.h under $msvcRoot."
           }
-          Write-Host "Verified ATL header: $($headers[0].FullName)"
+          $atlHeaders | ForEach-Object { Write-Host "Verified ATL header: $($_.FullName)" }
       - name: Download the MathType 7.9.1 installer
         shell: pwsh
         run: |
